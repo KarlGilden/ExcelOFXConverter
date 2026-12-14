@@ -1,0 +1,48 @@
+# ANZ to RentHQ OFX Converter
+
+Convert ANZ Excel statements (`.xlsx` or `.xls`) to OFX files for RentHQ.
+
+## Install on Windows
+
+Install [Python 3.12](https://www.python.org/downloads/windows/) with Tcl/Tk support
+and [Git for Windows](https://git-scm.com/download/win). Make sure the installer
+adds Python to your PATH.
+
+1. Open PowerShell and clone the repository. If you already have the project,
+   open PowerShell in its root folder and skip to step 2.
+
+   ```powershell
+   git clone https://github.com/KarlGilden/ExcelOFXConverter.git
+   cd ExcelOFXConverter
+   ```
+
+2. Create a virtual environment and install the dependencies.
+
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   ```
+
+   If an existing environment reports `No module named pip`, run
+   `.\.venv\Scripts\python.exe -m ensurepip --upgrade` and retry the install command.
+
+## Run the converter
+
+From the project folder, run this command each time you want to open the app.
+
+```powershell
+.\.venv\Scripts\python.exe ofx_converter.py
+```
+
+Click **Browse Excel File**, select your ANZ statement, then click **Convert to OFX**.
+
+## Build a standalone Windows executable (optional)
+
+After installation, run these commands from the project folder.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install pyinstaller
+.\.venv\Scripts\python.exe -m PyInstaller --onefile --windowed ofx_converter.py
+```
+
+Open `dist\ofx_converter.exe` to launch the app.

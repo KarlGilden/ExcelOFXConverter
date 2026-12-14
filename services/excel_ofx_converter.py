@@ -5,52 +5,73 @@ import pandas as pd
 
 
 class ExcelOFXConverter:
+    @staticmethod
+    def parse_excel_date(value):
+        """Parse an Excel cell using the existing day-first date convention."""
+        return pd.to_datetime(value, dayfirst=True)
+
+    @staticmethod
+    def format_ofx_date(date_value):
+        """Format a parsed date as YYYYMMDD."""
+        return date_value.strftime("%Y%m%d")
+
+    @staticmethod
+    def format_ofx_timestamp(date_value):
+        """Format a parsed datetime as YYYYMMDDHHMMSS, retaining its time."""
+        return date_value.strftime("%Y%m%d%H%M%S")
+
+    def format_posted_timestamp(self, date_value):
+        """Use midnight for transaction dates, preserving existing OFX output."""
+        return self.format_ofx_date(date_value) + "000000"
+
+    @staticmethod
+    def format_amount(amount):
+        """Format a numeric amount with two decimal places and its original sign."""
+        return f"{amount:.2f}"
+
+    @staticmethod
+    def transaction_type(amount):
+        """Classify zero and positive amounts as deposits, negatives as payments."""
+        return "DEP" if amount >= 0 else "PAYMENT"
+
     def create_fitid(self, date_value, amount, row_number):
         amount_part = str(abs(amount)).replace(".", "")
         return (
-            f"{date_value.strftime('%Y%m%d')}"
+            f"{self.format_ofx_date(date_value)}"
             f"{amount_part}"
             f"{row_number}"
         )
         
-    def build_transactions(self, df):
-        transactions = []
-        count = 0
-        dates = []
-        for idx, row in df.iterrows():
-            date_value = pd.to_datetime(
-                row["Transaction Date"],
-                dayfirst=True
-            )
-            dates.append(date_value)
-            amount = float(row["Amount"])
-            details = str(
-                row["Details"]
-            ).strip()
-            reference = str(
-                row["Reference"]
-            ).strip()
-            fitid = self.create_fitid(
-                date_value,
-                amount,
-                idx + 1
-            )
-            trntype = (
-                "DEP"
-                if amount >= 0
-                else "PAYMENT"
-            )
-            transaction = f"""
+    def build_transaction(self, date_value, amount, details, reference, row_number):
+        """Build one transaction from a parsed date and numeric amount."""
+        details = str(details).strip()
+        reference = str(reference).strip()
+        fitid = self.create_fitid(date_value, amount, row_number)
+        trntype = self.transaction_type(amount)
+        return f"""
 <STMTTRN>
 <TRNTYPE>{trntype}
 
-<DTPOSTED>{date_value.strftime('%Y%m%d')}000000
-<TRNAMT>{amount:.2f}
+<DTPOSTED>{self.format_posted_timestamp(date_value)}
+<TRNAMT>{self.format_amount(amount)}
 <FITID>{fitid}
 <NAME>{details}
 <MEMO>{reference}
 </STMTTRN>
 """
+
+    def build_transactions(self, df):
+        """Build transaction text and collect its date range and row count."""
+        transactions = []
+        count = 0
+        dates = []
+        for idx, row in df.iterrows():
+            date_value = self.parse_excel_date(row["Transaction Date"])
+            dates.append(date_value)
+            amount = float(row["Amount"])
+            transaction = self.build_transaction(
+                date_value, amount, row["Details"], row["Reference"], idx + 1
+            )
             transactions.append(transaction)
             count += 1
         return (
@@ -82,7 +103,7 @@ NEWFILEUID:NONE
 <CODE>0
 <SEVERITY>INFO
 </STATUS>
-<DTSERVER>{now.strftime('%Y%m%d%H%M%S')}
+<DTSERVER>{self.format_ofx_timestamp(now)}
 <LANGUAGE>ENG
 </SONRS>
 </SIGNONMSGSRSV1>
@@ -99,18 +120,18 @@ NEWFILEUID:NONE
 <ACCTTYPE>CHECKING
 </BANKACCTFROM>
 <BANKTRANLIST>
-<DTSTART>{start_date.strftime('%Y%m%d')}
-<DTEND>{end_date.strftime('%Y%m%d')}
+<DTSTART>{self.format_ofx_date(start_date)}
+<DTEND>{self.format_ofx_date(end_date)}
 {transactions}
 </BANKTRANLIST>
 <LEDGERBAL>
 
 <BALAMT>0.00
-<DTASOF>{end_date.strftime('%Y%m%d')}
+<DTASOF>{self.format_ofx_date(end_date)}
 </LEDGERBAL>
 <AVAILBAL>
 <BALAMT>0.00
-<DTASOF>{end_date.strftime('%Y%m%d')}
+<DTASOF>{self.format_ofx_date(end_date)}
 </AVAILBAL>
 </STMTRS>
 </STMTTRNRS>
@@ -119,11 +140,9 @@ NEWFILEUID:NONE
 """
         return ofx, count
 
-    def convert_file(self, excel_file):
-        """Convert an Excel file and return its OFX path and transaction count."""
-        df = pd.read_excel(
-            excel_file
-        )
+    @staticmethod
+    def validate_columns(df):
+        """Reject missing required columns before generating or writing OFX."""
         required_columns = [
             "Transaction Date",
             "Details",
@@ -141,14 +160,24 @@ NEWFILEUID:NONE
                 "Missing columns:\n\n"
                 + "\n".join(missing)
             )
-        ofx_text, count = self.build_ofx(df)
+
+    @staticmethod
+    def get_output_path(excel_file):
+        """Place the OFX file beside the source workbook with the same stem."""
         source_path = Path(
             excel_file
         )
-        output_file = (
+        return (
             source_path.parent
             / f"{source_path.stem}.ofx"
         )
+
+    def convert_file(self, excel_file):
+        """Convert an Excel file and return its OFX path and transaction count."""
+        df = pd.read_excel(excel_file)
+        self.validate_columns(df)
+        ofx_text, count = self.build_ofx(df)
+        output_file = self.get_output_path(excel_file)
         with open(
             output_file,
             "w",

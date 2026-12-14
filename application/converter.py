@@ -12,11 +12,8 @@ class ConverterService(Protocol):
 
 class ConverterView(Protocol):
     def bind_actions(
-        self, select_file: Callable[[], None], convert_file: Callable[[], None]
+        self, select_file: Callable[[str], None], convert_file: Callable[[], None]
     ) -> None:
-        ...
-
-    def choose_excel_file(self) -> str:
         ...
 
     def show_selected_file(self, filename: str) -> None:
@@ -25,7 +22,7 @@ class ConverterView(Protocol):
     def show_warning(self, title: str, message: str) -> None:
         ...
 
-    def show_info(self, title: str, message: str) -> None:
+    def show_result(self, output_file: Path, count: int) -> None:
         ...
 
     def show_error(self, title: str, message: str) -> None:
@@ -50,11 +47,15 @@ class ConverterPresenter:
         self.selected_file = None
         self.view.bind_actions(self.select_file, self.convert_file)
 
-    def select_file(self) -> None:
-        filename = self.view.choose_excel_file()
-        if filename:
-            self.selected_file = filename
-            self.view.show_selected_file(filename)
+    def select_file(self, filename: str) -> None:
+        if not filename:
+            return
+        path = Path(filename)
+        if path.suffix.lower() not in {".xls", ".xlsx"} or not path.is_file():
+            self.view.show_warning("Invalid file", "Choose an existing .xlsx or .xls file.")
+            return
+        self.selected_file = filename
+        self.view.show_selected_file(filename)
 
     def convert_file(self) -> None:
         try:
@@ -65,12 +66,7 @@ class ConverterPresenter:
                 )
                 return
             output_file, count = self.service.convert_file(self.selected_file)
-            self.view.show_info(
-                "Conversion Successful",
-                f"Transactions Imported: {count}\n\n"
-                f"OFX File Created:\n\n"
-                f"{output_file}",
-            )
+            self.view.show_result(output_file, count)
         except Exception as ex:
             with open(self.log_file, "w", encoding="utf-8") as file:
                 file.write(traceback.format_exc())

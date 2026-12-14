@@ -1,86 +1,34 @@
-"""Tkinter implementation of the converter view contract."""
+"""Classic Tkinter implementation of the converter view."""
 
 import tkinter as tk
-from tkinter import filedialog, messagebox
 
-APP_TITLE = "ANZ to RentHQ OFX Converter"
+from ui.tk_base import TkConverterBase
 
 
-class TkinterConverterView:
+class TkinterConverterView(TkConverterBase):
     def __init__(self):
-        root = tk.Tk()
-        self.root = root
-        self.root.title(APP_TITLE)
-        self.root.geometry("600x300")
-        self.root.resizable(False, False)
-        title = tk.Label(
-            root,
-            text="ANZ Excel → RentHQ OFX Converter",
-            font=("Segoe UI", 14, "bold")
-        )
-        title.pack(pady=15)
-        self.info_label = tk.Label(
-            root,
-            text="Select an ANZ Excel file (.xlsx)",
-            fg="navy"
+        super().__init__(tk.Tk())
 
-        )
-        self.info_label.pack(pady=5)
-        btn_frame = tk.Frame(root)
-        btn_frame.pack(pady=10)
-        self.browse_btn = tk.Button(
-            btn_frame,
-            text="Browse Excel File",
-            width=20,
-            height=2,
-        )
-        self.browse_btn.pack(side=tk.LEFT, padx=10)
-        self.convert_btn = tk.Button(
-            btn_frame,
-            text="Convert to OFX",
-            width=20,
-            height=2,
-        )
-        self.convert_btn.pack(side=tk.LEFT, padx=10)
-        self.file_label = tk.Label(
-            root,
-            text="No file selected",
-            wraplength=550
-        )
-        self.file_label.pack(pady=10)
-        help_text = (
-            "Required columns:\n"
-            "Transaction Date | Details | Reference | Amount"
-
-        )
+    def _build_widgets(self):
+        self.root.minsize(590, 240)
+        body = tk.Frame(self.root)
+        body.pack(fill="x", padx=25, pady=20)
         tk.Label(
-            root,
-            text=help_text,
-            fg="gray"
+            body, text="ANZ Excel \u2192 RentHQ OFX Converter",
+            font=("Segoe UI", 14, "bold"),
         ).pack(pady=10)
-
-    def bind_actions(self, select_file, convert_file):
-        self.browse_btn.config(command=select_file)
-        self.convert_btn.config(command=convert_file)
-
-    def choose_excel_file(self):
-        return filedialog.askopenfilename(
-            title="Select ANZ Excel File",
-            filetypes=[("Excel Files", "*.xlsx *.xls")],
+        self.upload = self._drop_area(body, "white", "lightblue", "navy")
+        self.source = tk.Label(
+            body, text="", wraplength=530, font=("Segoe UI", 12, "bold"),
         )
+        self.replace = self._link(body, "Upload another file")
+        self.convert = tk.Button(body, text="Convert to OFX", height=2)
+        self.status = tk.Label(body, fg="darkgreen")
+        self.output = self._link(body, "Show in folder")
 
-    def show_selected_file(self, filename):
-        self.file_label.config(text=f"Selected:\n{filename}")
-        self.info_label.config(text="Ready to convert")
-
-    def show_warning(self, title, message):
-        messagebox.showwarning(title, message)
-
-    def show_info(self, title, message):
-        messagebox.showinfo(title, message)
-
-    def show_error(self, title, message):
-        messagebox.showerror(title, message)
-
-    def run(self):
-        self.root.mainloop()
+    @staticmethod
+    def _link(parent, text):
+        return tk.Button(
+            parent, text=text, cursor="hand2", fg="blue", relief="flat",
+            font=("Segoe UI", 10, "underline"),
+        )

@@ -2,9 +2,6 @@ from dataclasses import dataclass, fields
 from datetime import datetime
 from pathlib import Path
 
-import pandas as pd
-
-
 
 @dataclass
 class TransactionRow:
@@ -19,6 +16,8 @@ class TransactionRow:
     Balance: str = ""
 
     def __post_init__(self):
+        import pandas as pd
+
         for f in fields(self):
             val = getattr(self, f.name)
             setattr(self, f.name, "" if pd.isna(val) else str(val).strip())
@@ -28,6 +27,8 @@ class ExcelOFXConverter:
     @staticmethod
     def parse_excel_date(value):
         """Parse an Excel cell using the existing day-first date convention."""
+        import pandas as pd
+
         return pd.to_datetime(value, dayfirst=True)
 
     @staticmethod
@@ -211,6 +212,9 @@ NEWFILEUID:NONE
 
     def convert_file(self, excel_file):
         """Convert an Excel file and return its OFX path and transaction count."""
+        # Keep pandas off the desktop startup path until conversion begins.
+        import pandas as pd
+
         df = pd.read_excel(excel_file)
         self.validate_columns(df)
         ofx_text, count = self.build_ofx(df)

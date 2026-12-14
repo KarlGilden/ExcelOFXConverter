@@ -142,7 +142,7 @@ class ExcelOFXConverterTests(unittest.TestCase):
     def test_convert_file(self):
         # Verify that orchestration still reads the requested workbook and
         # writes UTF-8 output beside it after using the extracted helpers.
-        with patch(f"{MODULE}.pd.read_excel", return_value=self.frame) as read, \
+        with patch.object(pd, "read_excel", return_value=self.frame) as read, \
                 patch(f"{MODULE}.open", mock_open()) as output:
             path, count = self.service.convert_file("data/rent.xlsx")
         read.assert_called_once_with("data/rent.xlsx")
@@ -153,7 +153,7 @@ class ExcelOFXConverterTests(unittest.TestCase):
     def test_convert_file_does_not_write_when_validation_fails(self):
         # Validation must occur before opening the destination to avoid
         # truncating a previous conversion when the new workbook is invalid.
-        with patch(f"{MODULE}.pd.read_excel", return_value=pd.DataFrame()), \
+        with patch.object(pd, "read_excel", return_value=pd.DataFrame()), \
                 patch(f"{MODULE}.open", mock_open()) as output:
             with self.assertRaises(Exception):
                 self.service.convert_file("rent.xlsx")

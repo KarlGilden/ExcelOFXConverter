@@ -47,13 +47,15 @@ same base name. Click **Show in folder** to reveal the OFX file in Explorer.
 Use **Upload another file** to select a different workbook.
 All processing happens locally.
 
-## Build a standalone Windows executable (optional)
+## Build a Windows application folder (optional)
 
 After installation, run these commands from the project folder.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install pyinstaller
-.\.venv\Scripts\python.exe -m PyInstaller --onefile --windowed --collect-all tkinterdnd2 ofx_converter.py
+.\.venv\Scripts\python.exe -m PyInstaller --onedir --windowed --collect-all tkinterdnd2 ofx_converter.py
 ```
 
-Open `dist\ofx_converter.exe` to launch the app.
+Double-click `dist\ofx_converter\ofx_converter.exe` to launch the app.
+Keep the entire `dist\ofx_converter` folder together when moving or sharing it.
+For quick access, create a desktop shortcut to the executable.

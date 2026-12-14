@@ -1,7 +1,27 @@
+from dataclasses import dataclass, fields
 from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
+
+
+
+@dataclass
+class TransactionRow:
+    Transaction_Date: str = ""
+    Processed_Date: str = ""
+    Type: str = ""
+    Details: str = ""
+    Particulars: str = ""
+    Code: str = ""
+    Reference: str = ""
+    Amount: str = ""
+    Balance: str = ""
+
+    def __post_init__(self):
+        for f in fields(self):
+            val = getattr(self, f.name)
+            setattr(self, f.name, "" if pd.isna(val) else str(val).strip())
 
 
 class ExcelOFXConverter:
@@ -42,10 +62,9 @@ class ExcelOFXConverter:
             f"{row_number}"
         )
         
-    def build_transaction(self, date_value, amount, details, reference, row_number):
-        """Build one transaction from a parsed date and numeric amount."""
-        details = str(details).strip()
-        reference = str(reference).strip()
+    def build_transaction(self, date_value, amount, memo, name, row_number):
+        memo = str(memo).strip()
+        name = str(name).strip()
         fitid = self.create_fitid(date_value, amount, row_number)
         trntype = self.transaction_type(amount)
         return f"""
@@ -55,8 +74,8 @@ class ExcelOFXConverter:
 <DTPOSTED>{self.format_posted_timestamp(date_value)}
 <TRNAMT>{self.format_amount(amount)}
 <FITID>{fitid}
-<NAME>{details}
-<MEMO>{reference}
+<NAME>{name}
+<MEMO>{memo}
 </STMTTRN>
 """
 
@@ -65,13 +84,31 @@ class ExcelOFXConverter:
         transactions = []
         count = 0
         dates = []
+        
+        valid_fields = {f.name for f in fields(TransactionRow)}    
         for idx, row in df.iterrows():
-            date_value = self.parse_excel_date(row["Transaction Date"])
+            clean_row = {
+                k.replace(" ", "_"): v 
+                for k, v in row.items() 
+                if k.replace(" ", "_") in valid_fields
+            }
+            typed_row = TransactionRow(**clean_row)
+            
+            date_value = self.parse_excel_date(typed_row.Transaction_Date)
             dates.append(date_value)
-            amount = float(row["Amount"])
+            amount = float(typed_row.Amount)
+            
+            type = typed_row.Type or ""
+            particulars = typed_row.Particulars or ""
+            details = typed_row.Details or ""
+            reference = typed_row.Reference or ""
+            
+            memo = type + " " + particulars + " " + reference + " " + details
+            
             transaction = self.build_transaction(
-                date_value, amount, row["Details"], row["Reference"], idx + 1
+                date_value, amount, memo, details, idx + 1
             )
+            
             transactions.append(transaction)
             count += 1
         return (

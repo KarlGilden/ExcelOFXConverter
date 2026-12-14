@@ -34,7 +34,17 @@ From the project folder, run this command each time you want to open the app.
 .\.venv\Scripts\python.exe ofx_converter.py
 ```
 
-Click **Browse Excel File**, select your ANZ statement, then click **Convert to OFX**.
+CustomTkinter is the default interface. To use the classic Tkinter interface
+with the same controls, run the following command.
+
+```powershell
+.\.venv\Scripts\python.exe ofx_converter.py --ui tkinter
+```
+
+Click **Upload Excel file** or drop one ANZ workbook onto the button.
+Select **Convert to OFX** to save the OFX file beside the workbook with the
+same base name. Click the displayed path to reveal the file in Explorer.
+All processing happens locally.
 
 ## Build a standalone Windows executable (optional)
 
@@ -42,7 +52,7 @@ After installation, run these commands from the project folder.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install pyinstaller
-.\.venv\Scripts\python.exe -m PyInstaller --onefile --windowed ofx_converter.py
+.\.venv\Scripts\python.exe -m PyInstaller --onefile --windowed --collect-all tkinterdnd2 ofx_converter.py
 ```
 
 Open `dist\ofx_converter.exe` to launch the app.

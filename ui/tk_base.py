@@ -3,7 +3,7 @@
 from pathlib import Path
 import subprocess
 import sys
-from tkinter import filedialog, messagebox
+from tkinter import Canvas, filedialog, messagebox
 import webbrowser
 
 from tkinterdnd2 import COPY, DND_FILES, REFUSE_DROP, TkinterDnD
@@ -30,12 +30,12 @@ class TkConverterBase:
         root.title("ANZ to RentHQ OFX Converter")
         root.resizable(False, False)
         self._build_widgets()
-        self.upload.configure(command=self._browse)
-        for label in (self.source, self.output):
-            label.bind(
-                "<Button-1>",
-                lambda event, link=label: self._reveal(Path(link.cget("text"))),
-            )
+        self.output_file = None
+        self.upload.bind("<Button-1>", lambda event: self._browse())
+        self.upload.bind("<Enter>", self._drag_enter)
+        self.upload.bind("<Leave>", self._drag_leave)
+        self.replace.configure(command=self._browse)
+        self.output.configure(command=self._reveal)
         self.upload.drop_target_register(DND_FILES)
         self.upload.dnd_bind("<<DropEnter>>", self._drag_enter)
         self.upload.dnd_bind("<<DropLeave>>", self._drag_leave)
@@ -44,14 +44,30 @@ class TkConverterBase:
         self.root.bind("<Control-o>", lambda event: self._browse())
         self.root.bind("<Return>", self._enter)
 
-    @staticmethod
-    def _show_path(label, path):
-        label.configure(text=str(path))
-        label.pack(pady=(4, 0))
+    def _drop_area(self, parent, background, hover, accent):
+        self._background = background
+        self._hover = hover
+        area = Canvas(
+            parent, width=490, height=116, background=background,
+            cursor="hand2", highlightthickness=0, borderwidth=0,
+        )
+        area.create_rectangle(2, 2, 488, 114, dash=(7, 5), width=2, outline=accent)
+        area.create_text(
+            245, 44, text="Upload Excel file", fill=accent,
+            font=("Segoe UI", -18, "bold"),
+        )
+        area.create_text(
+            245, 73, text="Click or drop one .xlsx or .xls file here",
+            fill=accent, font=("Segoe UI", -14),
+        )
+        area.pack()
+        return area
 
-    def _reveal(self, path):
+    def _reveal(self):
+        if self.output_file is None:
+            return
         try:
-            reveal_file(path)
+            reveal_file(self.output_file)
         except OSError as error:
             self.show_error("Cannot show file", str(error))
 
@@ -73,11 +89,11 @@ class TkConverterBase:
         self._select_file(filename)
 
     def _drag_enter(self, event):
-        self._highlight_drop(True)
+        self.upload.configure(background=self._hover)
         return COPY
 
     def _drag_leave(self, event):
-        self._highlight_drop(False)
+        self.upload.configure(background=self._background)
 
     def _drop(self, event):
         self._drag_leave(event)
@@ -89,10 +105,13 @@ class TkConverterBase:
         return COPY
 
     def show_selected_file(self, filename):
+        self.output_file = None
+        self.upload.pack_forget()
         self.status.pack_forget()
         self.output.pack_forget()
-        self.upload.configure(text="Choose another file or drop it here", height=self.compact_height)
-        self._show_path(self.source, Path(filename))
+        self.source.configure(text=Path(filename).name)
+        self.source.pack()
+        self.replace.pack(pady=(2, 0))
         self.convert.pack(fill="x", pady=(14, 0))
 
     def show_result(self, output_file, count):
@@ -100,7 +119,8 @@ class TkConverterBase:
         unit = "transaction" if count == 1 else "transactions"
         self.status.configure(text=f"OFX saved with {count} {unit}")
         self.status.pack(pady=(14, 0))
-        self._show_path(self.output, output_file)
+        self.output_file = output_file
+        self.output.pack(pady=(4, 0))
 
     def show_warning(self, title, message):
         messagebox.showwarning(title, message, parent=self.root)

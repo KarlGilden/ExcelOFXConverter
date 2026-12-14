@@ -41,9 +41,10 @@ with the same controls, run the following command.
 .\.venv\Scripts\python.exe ofx_converter.py --ui tkinter
 ```
 
-Click **Upload Excel file** or drop one ANZ workbook onto the button.
+Click **Upload Excel file** or drop one ANZ workbook into the dashed area.
 Select **Convert to OFX** to save the OFX file beside the workbook with the
-same base name. Click the displayed path to reveal the file in Explorer.
+same base name. Click **Show in folder** to reveal the OFX file in Explorer.
+Use **Upload another file** to select a different workbook.
 All processing happens locally.
 
 ## Build a standalone Windows executable (optional)

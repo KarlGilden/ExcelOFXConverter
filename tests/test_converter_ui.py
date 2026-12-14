@@ -44,6 +44,12 @@ class ConverterUITests(unittest.TestCase):
         ConverterPresenter(view, ExcelOFXConverter(), source.with_suffix(".log"))
         view.root.update()
         self.assertFalse(view.convert.winfo_ismapped())
+        self.assertTrue(view.upload.winfo_ismapped())
+        self.assertFalse(view.replace.winfo_ismapped())
+        with patch("ui.tk_base.filedialog.askopenfilename", return_value="") as browse:
+            view.upload.event_generate("<Button-1>")
+            browse.assert_called_once()
+        self.assertTrue(view.upload.winfo_ismapped())
         with patch.object(view, "show_warning") as warning:
             result = view._drop(SimpleNamespace(data="one.xls two.xlsx"))
             self.assertEqual(result, REFUSE_DROP)
@@ -51,6 +57,9 @@ class ConverterUITests(unittest.TestCase):
         view._drop(SimpleNamespace(data=f"{{{source}}}"))
         view.root.update()
         self.assertTrue(view.convert.winfo_ismapped())
+        self.assertFalse(view.upload.winfo_ismapped())
+        self.assertEqual(view.source.cget("text"), source.name)
+        self.assertTrue(view.replace.winfo_ismapped())
         self.assertFalse(view.output.winfo_ismapped())
         with patch.object(view, "show_error") as error:
             view.convert.invoke()
@@ -58,21 +67,16 @@ class ConverterUITests(unittest.TestCase):
         view.root.update()
         self.assertTrue(output.is_file())
         self.assertTrue(view.output.winfo_ismapped())
-        self.assertEqual(view.output.cget("text"), str(output))
+        self.assertEqual(view.output.cget("text"), "Show in folder")
         with patch("ui.tk_base.reveal_file") as reveal:
-            link = next(
-                (child for child in view.output.winfo_children()
-                 if child.winfo_class() == "Label"),
-                view.output,
-            )
-            self.assertLessEqual(
-                link.winfo_rooty() + link.winfo_height(),
-                view.root.winfo_rooty() + view.root.winfo_height(),
-            )
-            link.event_generate("<Button-1>")
+            view.output.invoke()
             reveal.assert_called_once_with(output)
-        with patch("ui.tk_base.filedialog.askopenfilename", return_value=str(source)):
-            view.upload.invoke()
+        other = source.with_name("another statement.xlsx")
+        other.touch()
+        with patch("ui.tk_base.filedialog.askopenfilename", return_value=str(other)):
+            view.replace.invoke()
         view.root.update()
+        self.assertEqual(view.source.cget("text"), other.name)
+        self.assertIsNone(view.output_file)
         self.assertFalse(view.output.winfo_ismapped())
         self.assertTrue(view.convert.winfo_ismapped())

@@ -104,7 +104,7 @@ class ExcelOFXConverter:
             details = typed_row.Details or ""
             reference = typed_row.Reference or ""
             
-            memo = type + " " + particulars + " " + reference + " " + details
+            memo = " ".join(part for part in (type, particulars, reference) if part)
             
             transaction = self.build_transaction(
                 date_value, amount, memo, details, idx + 1
